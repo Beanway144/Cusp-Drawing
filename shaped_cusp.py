@@ -17,7 +17,7 @@ edge_to_facet = {
 }
 
 
-class Shaped_Cusp:
+class ShapedCusp:
     def __init__(self):
         self.tris = []
     def __str__(self):
@@ -130,16 +130,6 @@ class Shaped_Cusp:
             ax.set_aspect('equal')
             plt.show()                             
                               
-
-                    
-            
-
-                    
-
-        
-        
-
-            
 
 
 class triangle: 
