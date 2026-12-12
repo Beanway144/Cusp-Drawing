@@ -2,6 +2,7 @@ import matplotlib
 matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 import numpy as np
+import snappy
 from collections import deque
 
 facet_to_edge = {
@@ -16,16 +17,24 @@ edge_to_facet = {
     0: 2   # edge 0 is 01 -> facet 2
 }
 
+def drawTriangle(vertices, p, color='blue', alpha=0.5):
+    x = vertices.real
+    y = vertices.imag
+    p.fill(x, y, color=color, alpha=alpha)
 
 class ShapedCusp:
-    def __init__(self):
+    def __init__(self, iso_sig, boundary_component):
         self.tris = []
+        M = snappy.Manifold(iso_sig)
+        cusp_shape = M.cusp_translations()[boundary_component]
+        self.meridian = cusp_shape[0]
+        self.longitude = cusp_shape[1]
     def __str__(self):
         return_str = 'Shaped Cusp with ' + str(len(self.tris)) + ' triangles\n'
         for tri in self.tris:
             return_str += str(tri) + '\n'
         return return_str
-    def cycle(self):
+    def cycle(self): # Cycle the indices of the triangles
         for tri in self.tris:
             tri.index = (tri.index - 1) % len(self.tris)
         firstTri = self.tris[0]
@@ -55,7 +64,7 @@ class ShapedCusp:
             return verts[2], verts[0]
         elif edge == 2:
             return verts[1], verts[2]
-    def draw_fund_dom(self):
+    def draw_fundamental_domain(self, layers=0): # we should make this the primary drawing function i think
 
         if len(self.tris) == 0:
             raise ValueError('No triangles to draw')
@@ -63,7 +72,6 @@ class ShapedCusp:
         for tri in self.tris:
             if tri.shape == 0:
                 raise ValueError('All triangles must have a shape before drawing')
-
             
         fig, ax = plt.subplots()
         verts = np.full((len(self.tris), 3), np.nan, dtype=np.complex128)
@@ -84,10 +92,14 @@ class ShapedCusp:
                                 verts[other_index][:] = self.compute_Verts(self.tris[other_index], otherEdge, v1, v0)
                                 computed[other_index] = 1
         for i in range(len(self.tris)):
-            theseVerts = verts[i]
-            x = theseVerts.real
-            y = theseVerts.imag
-            ax.fill(x, y, color='blue', alpha=0.5)
+            drawTriangle(verts[i], ax)
+            # # draw neighboring fundamental domains
+            drawn = set()
+            for m in range(-layers, layers + 1): # meridian
+                for l in range(-layers, layers + 1): # longitude  
+                    if (m, l) not in drawn:
+                        drawTriangle(verts[i] +  l * self.longitude + m * self.meridian, ax, alpha=0.2)
+                        drawn.add((m,l))
         ax.set_aspect('equal')
         plt.show()
     def draw(self, size):
