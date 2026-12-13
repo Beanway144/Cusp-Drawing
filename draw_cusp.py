@@ -24,8 +24,8 @@ def makeShapedCusp(iso_sig, boundary_component=0, triangles=25):
     shapes = snappy_tri.tetrahedra_shapes(part='rect')
     v = regina_tri.vertex(boundary_component)
     link = v.buildLink()
-    iso = v.buildLinkInclusion()
-    scusp = sc.ShapedCusp(iso_sig, boundary_component)
+    cusp_embedding = v.buildLinkInclusion()
+    scusp = sc.ShapedCusp(iso_sig, boundary_component, cusp_embedding)
 
     # Matrices to translate between regina and shaped cusp type?
     regEdge_to_scEdge = np.zeros((link.size(), 3), dtype=int)
@@ -36,7 +36,7 @@ def makeShapedCusp(iso_sig, boundary_component=0, triangles=25):
     for i in range(link.size()): # should probably just have initialization function take in size
         scusp.add_tri()
     for i in range(link.size()): # fill in matrices to translate between formats
-        perm = iso.facePerm(i)
+        perm = cusp_embedding.facePerm(i)
         if perm.sign() == 1:
             regEdge_to_scEdge[i, :] = [2,0,1]
             scEdge_to_regEdge[i, :] = [1,2,0]
@@ -57,8 +57,8 @@ def makeShapedCusp(iso_sig, boundary_component=0, triangles=25):
     for i in range(link.size()):
         toRegVert = scVert_to_regVert[i][:]
         toScVert = regVert_to_scVert[i][:]
-        sourceTet = iso.tetImage(i)
-        perm = iso.facePerm(i)
+        sourceTet = cusp_embedding.tetImage(i)
+        perm = cusp_embedding.facePerm(i)
         sourceVert = perm[3] # the vertex number associated to this triangle
         aboveVert0 = -1
         for j in range(3):
