@@ -49,7 +49,7 @@ def calculateNewVertices(old_Triangle, triangle_edge, new_triangle, cusp_embeddi
 	- cusp_embedding : from v.buildLinkInclusion()
 	- shape : complex number giving shape of the 01 edge of the tetrahedron which new_triangle is from
 
-	   (w * (c - a) + a)*______________c
+	   (w * (c - a) + a) ______________c
 						|            / |
 						|          /   |
     new_triangle ---->	|        /     |
@@ -93,7 +93,7 @@ def buildDualSpanningTree(root_index, link, cusp_embedding, shapes):
 	first_tri = link.triangle(root_index)
 	first_tet = cusp_embedding.tetImage(root_index)
 	z = shapeAtVertex(first_tri, 0, cusp_embedding, shapes[first_tet])
-	root = Triangle(first_tri, None, first_tet, shapes[first_tet], [0, 1, z])
+	root = Triangle(first_tri, None, first_tet, cusp_embedding.facePerm(root_index)[3], shapes[first_tet], [0, 1, z])
 	visited, searched = [first_tri], [] # regina triangles
 	tris = [root]
 	queue = [root]
@@ -107,7 +107,7 @@ def buildDualSpanningTree(root_index, link, cusp_embedding, shapes):
 				adjacent_tet = cusp_embedding.tetImage(adjacent_tri.index())
 				new_shape = shapes[adjacent_tet]
 				new_vertices = calculateNewVertices(current_tri, i, adjacent_tri, cusp_embedding, new_shape)
-				new_tri = Triangle(adjacent_tri, current_tri, adjacent_tet, new_shape, new_vertices)
+				new_tri = Triangle(adjacent_tri, current_tri, adjacent_tet, cusp_embedding.facePerm(adjacent_tri.index())[3], new_shape, new_vertices)
 				tris.append(new_tri)
 
 				current_tri.add_child(new_tri)
@@ -144,6 +144,10 @@ class ShapedCusp:
 		for tri in self.triangles:
 			s += str(tri) + '\n'
 		return s
+	def getTriangleWithIndex(self, n):
+		for tri in self.triangles:
+			if tri.index == n:
+				return tri
 
 	def draw(self, layers=0):
 		# fig, ax = plt.subplots()
@@ -158,12 +162,13 @@ class Triangle:
 	triangle, its parent in the spanning tree (or None if it's the root), its children, 
 	and vertices of an embedding dictated by the rooted spanning tree.
 	"""
-	def __init__(self, regina_triangle, parent, tet, shape, vertices):
+	def __init__(self, regina_triangle, parent, tet, vertex_in_tet, shape, vertices):
 		self.regina_triangle = regina_triangle
 		self.index = regina_triangle.index()
 		self.parent = parent
 		self.children = []
 		self.tet = tet
+		self.vertex_in_tet = vertex_in_tet
 		self.shape = shape
 		self.vertices = vertices
 
